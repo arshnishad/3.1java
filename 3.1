@@ -1,0 +1,133 @@
+import java.sql.*;
+import java.util.Scanner;
+
+public class Main {
+
+    private static final String DB_URL = "jdbc:mysql://localhost:3306/yourDB";
+    private static final String DB_USER = "root";
+    private static final String DB_PASS = "password";
+
+    public static void main(String[] args) {
+        try {
+            // 1️⃣ Load Driver
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS);
+
+            // 2️⃣ Create tables if not exist
+            Statement stmt = con.createStatement();
+            stmt.execute("CREATE TABLE IF NOT EXISTS Employee (EmpID INT PRIMARY KEY, Name VARCHAR(50), Salary DOUBLE)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS Attendance (ID INT AUTO_INCREMENT PRIMARY KEY, StudentID VARCHAR(20), Date DATE, Status VARCHAR(10))");
+
+            // 3️⃣ Insert default employees if table empty
+            ResultSet rs = stmt.executeQuery("SELECT COUNT(*) AS count FROM Employee");
+            rs.next();
+            if (rs.getInt("count") == 0) {
+                stmt.execute("INSERT INTO Employee VALUES (1,'Ranjan Kumar',30000),(2,'Chandan Kumar',25000),(3,'Gautam Kumar',28000),(4,'Suboth Kumar',32000),(5,'Amit Kumar',27000)");
+            }
+
+            con.close();
+        } catch (Exception e) {
+            System.out.println("DB setup error: " + e.getMessage());
+        }
+
+        // 4️⃣ Start menu
+        menu();
+    }
+
+    private static void menu() {
+        Scanner sc = new Scanner(System.in);
+
+        while (true) {
+            System.out.println("\n--- MAIN MENU ---");
+            System.out.println("1. Login");
+            System.out.println("2. View Employee Records");
+            System.out.println("3. Submit Attendance");
+            System.out.println("4. Exit");
+            System.out.print("Choose option: ");
+            int choice = sc.nextInt();
+            sc.nextLine(); // consume newline
+
+            switch (choice) {
+                case 1:
+                    login(sc);
+                    break;
+                case 2:
+                    viewEmployees(sc);
+                    break;
+                case 3:
+                    submitAttendance(sc);
+                    break;
+                case 4:
+                    System.out.println("Exiting...");
+                    System.exit(0);
+                default:
+                    System.out.println("Invalid choice!");
+            }
+        }
+    }
+
+    // ===== LOGIN =====
+    private static void login(Scanner sc) {
+        System.out.print("Enter username: ");
+        String username = sc.nextLine();
+        System.out.print("Enter password: ");
+        String password = sc.nextLine();
+
+        // Default login credentials
+        if ("gautam".equals(username) && "1234".equals(password)) {
+            System.out.println("Welcome, " + username + "!");
+        } else {
+            System.out.println("Invalid username or password.");
+        }
+    }
+
+    // ===== VIEW EMPLOYEES =====
+    private static void viewEmployees(Scanner sc) {
+        System.out.print("Enter Employee ID to search (or press Enter to view all): ");
+        String input = sc.nextLine();
+
+        try {
+            Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS);
+            Statement stmt = con.createStatement();
+            String query = "SELECT * FROM Employee";
+            if (!input.isEmpty()) {
+                query += " WHERE EmpID=" + input;
+            }
+
+            ResultSet rs = stmt.executeQuery(query);
+            System.out.println("\nID\tName\t\tSalary");
+            System.out.println("---------------------------");
+            while (rs.next()) {
+                System.out.println(rs.getInt("EmpID") + "\t" + rs.getString("Name") + "\t" + rs.getDouble("Salary"));
+            }
+            con.close();
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    // ===== SUBMIT ATTENDANCE =====
+    private static void submitAttendance(Scanner sc) {
+        System.out.print("Enter Student ID: ");
+        String studentId = sc.nextLine();
+        System.out.print("Enter Date (YYYY-MM-DD): ");
+        String date = sc.nextLine();
+        System.out.print("Enter Status (Present/Absent): ");
+        String status = sc.nextLine();
+
+        try {
+            Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS);
+            PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO Attendance(StudentID, Date, Status) VALUES(?, ?, ?)"
+            );
+            ps.setString(1, studentId);
+            ps.setString(2, date);
+            ps.setString(3, status);
+            ps.executeUpdate();
+            System.out.println("Attendance submitted successfully!");
+            con.close();
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+}
